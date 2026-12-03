@@ -23,7 +23,7 @@ while (bezig)
     switch (keuze)
     {
         case "1":
-            NieuwSpel();
+            await NieuwSpel(client);
             break;
 
         case "2":
@@ -63,28 +63,36 @@ static async Task ToonSpelInfo(HttpClient client)
     Console.WriteLine($"Aantal levels: {info?.Levels}");
 }
 
-static void NieuwSpel()
+// De console leest alleen de invoer en toont het resultaat.
+// De spelregels (is de naam goed?) controleert de API.
+static async Task NieuwSpel(HttpClient client)
 {
-    string? naam;
+    Console.Write("Wat is je naam? ");
+    string playerName = Console.ReadLine() ?? "";
 
-    // Blijf de naam vragen tot er echt iets is ingevuld.
-    while (true)
+    // POST /api/game met de naam als JSON: { "playerName": "..." }
+    using var response = await client.PostAsJsonAsync("/api/game", new { playerName });
+
+    if (!response.IsSuccessStatusCode)
     {
-        Console.Write("Wat is je naam? ");
-        naam = Console.ReadLine();
-
-        // IsNullOrWhiteSpace is waar bij null, een lege tekst of alleen spaties.
-        if (!string.IsNullOrWhiteSpace(naam))
-        {
-            break;
-        }
-
-        Console.WriteLine("Je naam mag niet leeg zijn. Probeer het opnieuw.");
+        Console.WriteLine($"Starten mislukt. De API antwoordde met status {(int)response.StatusCode}.");
+        return;
     }
 
-    Console.WriteLine($"Welkom in de dungeon, {naam.Trim()}! Je avontuur begint nu.");
+    var game = await response.Content.ReadFromJsonAsync<GameResponse>();
+
+    // Id 0 betekent: de API heeft geen spel gestart (bijvoorbeeld een lege naam).
+    if (game is null || game.Id == 0)
+    {
+        Console.WriteLine($"Starten mislukt: {game?.Message}");
+        return;
+    }
+
+    Console.WriteLine(game.Message);
+    Console.WriteLine($"Spel #{game.Id} - je staat bij: {game.CurrentLocation}");
 }
 
-// DTO: beschrijft welke gegevens uit de JSON komen. Moet onderaan staan.
+// DTO's: beschrijven welke gegevens uit de JSON komen. Moeten onderaan staan.
 public record StatusDto(string Message);
 public record GameInfoDto(string Title, string Description, int Levels);
+public record GameResponse(int Id, string CurrentLocation, string Message);

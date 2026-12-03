@@ -1,3 +1,4 @@
+using Game.Api.Models;
 using Game.Api.Services;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,5 +26,13 @@ public class GameController : ControllerBase
     public IActionResult Info()
     {
         return Ok(_gameService.GetInfo());
+    }
+
+    // POST /api/game: de JSON-body wordt automatisch een StartGameRequest.
+    [HttpPost]
+    public async Task<ActionResult<GameResponse>> Start(StartGameRequest request)
+    {
+        var game = await _gameService.StartAsync(request);
+        return Ok(game);
     }
 }

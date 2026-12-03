@@ -9,7 +9,7 @@
       "cwd": "${workspaceFolder}/RPG_API",
       "env": {
         "ASPNETCORE_ENVIRONMENT": "Development",
-        "ASPNETCORE_URLS": "http://localhost:5265"
+        "ASPNETCORE_URLS": "http://localhost:5257"
       },
       "console": "integratedTerminal",
       "stopAtEntry": false,
